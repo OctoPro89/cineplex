@@ -81,6 +81,12 @@ void cineplex_api_db_get_poster_route(qnet_socket client, const char* method, co
 
 // TODO: patch up qnet_http_send_file
 void cineplex_api_stream_item_route(qnet_socket client, const char* method, const char* query, const char* body, const char* client_buffer) {
+	// remuxed file
+	char id_buffer[6];
+	if (qnet_http_get_param(query, "mediaID", id_buffer, 6) && _stricmp(id_buffer, "remux") == 0) {
+		qnet_http_send_file(client, "D:/Programming/C/cineplex/cineplex/web_interface/out.mp4", client_buffer);
+	}
+
 	u64 id = 0;
 	if (!get_http_url_id(client, query, &id)) { return; }
 	const char* item_path;

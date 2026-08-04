@@ -455,3 +455,90 @@ h2 {
 .player-close:hover {
     background: rgba(80,80,80,.85);
 }
+
+.remux-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.92);
+    backdrop-filter: blur(6px);
+    z-index: 5000;
+}
+
+.remux-dialog {
+    width: min(480px, calc(100vw - 2rem));
+    padding: 2rem;
+    border-radius: 16px;
+    background: #1d1d1d;
+    color: white;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+
+.remux-dialog h2 {
+    margin: 0 0 .75rem;
+}
+
+.remux-description {
+    color: #bdbdbd;
+    margin-bottom: 1.5rem;
+}
+
+#remux-container {
+    margin: 1.5rem 0;
+}
+
+#remux-progress {
+    width: 100%;
+    height: 12px;
+    margin-top: .5rem;
+}
+
+.remux-actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+}
+
+#remux-close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    border: none;
+    background: none;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.primary,
+.secondary {
+    padding: .75rem 1.25rem;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.primary {
+    background: #4f8cff;
+    border: none;
+    color: white;
+}
+
+.primary:hover {
+    background: #3d7af0;
+}
+
+.secondary {
+    border: 1px solid #666;
+    color: white;
+    background: transparent;
+}
+
+.secondary:hover {
+    background: #2c2c2c;
+}

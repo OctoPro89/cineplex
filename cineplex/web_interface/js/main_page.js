@@ -1,3 +1,5 @@
+let remuxMediaID = 0;
+
 function openMediaOverlay(item) {
 	const modal = document.getElementById("media-modal");
 
@@ -38,11 +40,19 @@ function openMediaOverlay(item) {
         `;
 
 		episode.querySelector(".play-episode").onclick = () => {
-            const player = document.getElementById("player");
-            const overlay = document.getElementById("player-overlay");
-            player.src = `/api/stream_item?mediaID=${file.id}`;
-            overlay.style.display = "grid";
-            player.play();
+			if (filename.includes("mkv")) { // cannot play in browser, give options
+				document.getElementById("remux-overlay").style.display = "grid";
+				document.getElementById("remux-download").href = `/api/stream_item?mediaID=${file.id}`;
+				document.getElementById("remux-download").download = filename;
+				remuxMediaID = file.id;
+			}
+			else {
+				const player = document.getElementById("player");
+				const overlay = document.getElementById("player-overlay");
+				player.src = `/api/stream_item?mediaID=${file.id}`;
+				overlay.style.display = "block";
+				player.play();
+			}
 		};
 
 		list.appendChild(episode);
@@ -53,22 +63,6 @@ function openMediaOverlay(item) {
 
 function closeMediaOverlay() {
 	document.getElementById("media-modal").classList.remove("open");
-}
-
-document.getElementById("modal-close").onclick = closeMediaOverlay;
-document.getElementById("media-modal").onclick = function (e) {
-	if (e.target === this) {
-		closeMediaOverlay();
-	}
-};
-document.getElementById("player").onerror = (e) => alert(`Failed to open video stream | Error: ${e}`);
-document.getElementById("player-close").onclick = () => {
-    const player = document.getElementById("player");
-    const overlay = document.getElementById("player-overlay");
-    player.pause();
-    player.removeAttribute("src");
-    player.load(); // releases the stream
-    overlay.style.display = "none";
 }
 
 function createCard(item) {
@@ -150,3 +144,70 @@ function createCard(item) {
 		grid.appendChild(createCard(item));
 	}
 })();
+
+document.getElementById("modal-close").onclick = closeMediaOverlay;
+document.getElementById("media-modal").onclick = function (e) {
+	if (e.target === this) {
+		closeMediaOverlay();
+	}
+};
+document.getElementById("player").onerror = (e) => alert(`Failed to open video stream | Error: ${e}`);
+document.getElementById("player-close").onclick = () => {
+    const player = document.getElementById("player");
+    const overlay = document.getElementById("player-overlay");
+    player.pause();
+    player.removeAttribute("src");
+    player.load(); // releases the stream
+    overlay.style.display = "none";
+}
+document.getElementById("remux-button").onclick = async () => {
+	const overlay = document.getElementById("remux-overlay");
+	const progress = document.getElementById("remux-progress");
+	const progress_label = document.getElementById("remux-label");
+	const status_text = document.getElementById("remux-status-text");
+	const container = document.getElementById("remux-container");
+
+	status_text.style.color = "white";
+	overlay.style.display = "grid";
+	status_text.innerText = "Please wait while content is remuxed"
+
+	container.hidden = false;
+
+	await CineplexAPI.remux(remuxMediaID);
+	
+	let current_spin = 0;
+
+	const interval = setInterval(async () => {
+		let remux_status = await CineplexAPI.remux_status();
+		if (remux_status.success && remux_status.state != "Failed") {
+			if (remux_status.progress == 100) {
+				document.getElementById("remux-overlay").style.display = "none";
+				container.hidden = true;
+				clearInterval(interval);
+				const player = document.getElementById("player");
+				const overlay = document.getElementById("player-overlay");
+				player.src = `/api/stream_item?mediaID=REMUX`;
+				overlay.style.display = "grid";
+				player.play();
+				return;
+			}
+			else {
+				const frames = [".", "..", "..."];
+				progress_label.innerText = `Remuxing${frames[current_spin % frames.length]}`;
+				++current_spin;
+				progress.value = remux_status.progress;
+			}
+		}
+		else {
+			// document.getElementById("remux-overlay").style.display = "none";
+			// container.hidden = true;
+			progress.value = 0;
+			status_text.innerText = "Failed to remux file!";
+			status_text.style.color = "red";
+			clearInterval(interval);
+			return;
+		}
+	}, 1000);
+};
+document.getElementById("remux-download").onclick = () => { document.getElementById("remux-overlay").style.display = "none"; };
+document.getElementById("remux-close").onclick = () => { document.getElementById("remux-overlay").style.display = "none"; }

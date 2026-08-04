@@ -82,7 +82,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(SolutionDir)/lib/qnet/</AdditionalLibraryDirectories>
-      <AdditionalDependencies>qnetd.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -99,7 +99,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(SolutionDir)/lib/qnet/</AdditionalLibraryDirectories>
-      <AdditionalDependencies>qnet.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -114,7 +114,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(SolutionDir)/lib/qnet/</AdditionalLibraryDirectories>
-      <AdditionalDependencies>qnetd.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -131,7 +131,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(SolutionDir)/lib/qnet/</AdditionalLibraryDirectories>
-      <AdditionalDependencies>qnet.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -140,12 +140,22 @@
     <ClCompile Include="src\cineplex_remux.c" />
     <ClCompile Include="src\http_helpers.c" />
     <ClCompile Include="src\main.c" />
+    <ClCompile Include="src\qnet\endpoint.c" />
+    <ClCompile Include="src\qnet\https_client.c" />
+    <ClCompile Include="src\qnet\http_server.c" />
+    <ClCompile Include="src\qnet\network.c" />
+    <ClCompile Include="src\qnet\qjson.c" />
+    <ClCompile Include="src\qnet\qnet.c" />
+    <ClCompile Include="src\qnet\socket.c" />
+    <ClCompile Include="src\qnet\tls.c" />
+    <ClCompile Include="src\qnet\udp.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\cineplex_api.h" />
     <ClInclude Include="src\cineplex_db.h" />
     <ClInclude Include="src\cineplex_remux.h" />
     <ClInclude Include="src\http_helpers.h" />
+    <ClInclude Include="src\qnet\internal.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

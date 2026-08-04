@@ -99,8 +99,6 @@ static inline const char* state_to_str(cineplex_remux_state state) {
         return "Idle";
     case cineplex_remux_state_running:
         return "Running";
-    case cineplex_remux_state_finished:
-        return "Finished";
     case cineplex_remux_state_failed:
         return "Failed";
     }

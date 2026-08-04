@@ -9,7 +9,6 @@
 typedef enum cineplex_remux_state {
     cineplex_remux_state_idle,
     cineplex_remux_state_running,
-    cineplex_remux_state_finished,
     cineplex_remux_state_failed
 } cineplex_remux_state;
 

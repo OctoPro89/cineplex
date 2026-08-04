@@ -64,6 +64,35 @@
         <button id="player-close">Close</button>
     </div>
 
+	<div id="remux-overlay" class="remux-overlay">
+   		<div class="remux-dialog">
+			<h2 id="remux-status-text">
+				This video can't be played in your browser.
+			</h2>
+
+			<p class="remux-description">
+				Remux the file for browser playback, or download it to play locally.
+			</p>
+
+			<div id="remux-container" hidden>
+				<label id="remux-label" for="remux-progress">Remuxing…</label>
+				<progress id="remux-progress" max="100" value="0"></progress>
+			</div>
+
+			<div class="remux-actions">
+				<button id="remux-button" class="primary">
+					Remux Video
+				</button>
+
+				<a id="remux-download" class="secondary" download>
+					Download
+				</a>
+
+				<button id="remux-close" class="remux-close">✕</button>
+			</div>
+		</div>
+	</div>
+
 	<script src="js/tmdb.js"></script>
 	<script src="js/cineplex.js"></script>
 	<script src="js/main_page.js"></script>
