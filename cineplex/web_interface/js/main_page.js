@@ -1,5 +1,6 @@
 let remuxMediaID = 0;
 
+// TODO: fix poster with tmdb
 function openMediaOverlay(item) {
 	const modal = document.getElementById("media-modal");
 
@@ -73,7 +74,7 @@ function createCard(item) {
 	img.loading = "lazy";
 	img.alt = item.title;
 
-	img.src = `/api/db/get_poster?mediaID=${encodeURIComponent(item.id)}`;
+	img.src = `/api/db/get_poster?mediaID=asdklsadklj${encodeURIComponent(item.id)}`;
 
 	img.onerror = () => {
 		img.onerror = null;

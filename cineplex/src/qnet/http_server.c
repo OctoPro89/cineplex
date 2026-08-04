@@ -12,8 +12,6 @@ typedef struct
     qnet_socket client;
 } qnet_http_worker;
 
-
-
 #define FILESEND_BUFFER_SIZE (64 * 1024)
 //char* filesend_buffer = NULL;
 

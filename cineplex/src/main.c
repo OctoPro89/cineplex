@@ -35,8 +35,8 @@ int main() {
 
     // client for fetching TMDB requests
     if (!qnet_https_client_init(&https_client, "api.themoviedb.org", 443, true)) {
-        printf("Failed to startup qnet client\n");
-        return EXIT_FAILURE;
+        printf("Failed to startup qnet client, TMDB will not be available\n");
+        //return EXIT_FAILURE;
     }
 
     qnet_https_client_set_header(&https_client, "accept", "application/json");
