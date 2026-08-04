@@ -1,416 +1,54 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <qnet/network.h>
 #include <qnet/http_server.h>
 #include <qnet/https_client.h>
+
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 
-#define MEDIA_FILESEND_BUFFER_SIZE (64 * 1024)
-char* media_filesend_buffer = NULL;
+#include "cineplex_api.h"
+#include "cineplex_remux.h"
+#include "cineplex_db.h"
 
-static b8 qnet_http_send_all(qnet_socket sock, const void* data, size_t bytes)
-{
-    const char* p = (const char*)data;
-    size_t total = 0;
+qnet_https_client https_client;
 
-    while (total < bytes)
-    {
-        i32 sent = 0;
-
-        if (!qnet_socket_send(sock, p + total, (i32)(bytes - total), &sent, NULL))
-        {
-            return false;
-        }
-
-        // Connection closed or no progress.
-        if (sent <= 0)
-        {
-            return false;
-        }
-
-        total += (size_t)sent;
-    }
-
-    return true;
-}
-
-static b8 qnet_http_parse_range(const char* request, __int64 filesize, __int64* start, __int64* end)
-{
-    const char* range = strstr(request, "Range:");
-
-    if (!range)
-        return false;
-
-    range = strstr(range, "bytes=");
-    if (!range)
-        return false;
-
-    range += 6;
-
-    *start = _strtoi64(range, NULL, 10);
-
-    const char* dash = strchr(range, '-');
-
-    if (!dash)
-        return false;
-
-    dash++;
-
-    if (*dash)
-    {
-        *end = _strtoi64(dash, NULL, 10);
-    }
-    else
-    {
-        *end = filesize - 1;
-    }
-
-    if (*start >= filesize)
-        return false;
-
-    if (*end >= filesize)
-        *end = filesize - 1;
-
-    return true;
-}
-
-static void qnet_http_handle_api(qnet_http_server* server, qnet_socket client, const char* method, const char* path) {
-    int out = 0;
-
-    // Example GET endpoint
-    if (strcmp(path, "/api/mylist") == 0 && strcmp(method, "GET") == 0) {
-        // TODO: make a server-side request to Torbox API
-        const char* proxy_response =
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: application/json\r\n"
-            "Access-Control-Allow-Origin: *\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-            "{\"success\":true,\"data\":[]}";
-
-        qnet_socket_send(client, proxy_response, strlen(proxy_response), &out, NULL);
-        return;
-    }
-
-    // Example POST endpoint
-    if (strcmp(path, "/api/submit") == 0 && strcmp(method, "POST") == 0) {
-        // Here you can read body from socket and respond
-        char buf[4096];
-        int received = 0;
-        if (qnet_socket_recv(client, buf, sizeof(buf) - 1, &received, NULL)) {
-            buf[received] = 0;
-            printf("[http] POST body: %s\n", buf);
-        }
-
-        const char* resp =
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: application/json\r\n"
-            "Access-Control-Allow-Origin: *\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-            "{\"success\":true}";
-
-        qnet_socket_send(client, resp, strlen(resp), &out, NULL);
-        return;
-    }
-
-    // fallback 404
-    const char* resp404 =
-        "HTTP/1.1 404 Not Found\r\n"
-        "Content-Length:0\r\n"
-        "Access-Control-Allow-Origin: *\r\n"
-        "\r\n";
-
-    qnet_socket_send(client, resp404, strlen(resp404), &out, NULL);
-}
-
-static const char* qnet_http_mime(const char* path) {
-    const char* ext = strrchr(path, '.');
-
-    if (!ext) return "text/plain";
-
-    if (!strcmp(ext, ".html")) return "text/html";
-    if (!strcmp(ext, ".css")) return "text/css";
-    if (!strcmp(ext, ".js")) return "application/javascript";
-    if (!strcmp(ext, ".json")) return "application/json";
-    if (!strcmp(ext, ".png")) return "image/png";
-    if (!strcmp(ext, ".jpg")) return "image/jpeg";
-    if (!strcmp(ext, ".svg")) return "image/svg+xml";
-    if (!strcmp(ext, ".mp4")) return "video/mp4";
-    if (!strcmp(ext, ".mkv")) return "video/x-matroska";
-    if (!strcmp(ext, ".mov")) return "video/quicktime";
-
-    return "application/octet-stream";
-}
-
-static void qnet_http_send_file(qnet_socket sock, const char* path, const char* request) {
-    FILE* f = fopen(path, "rb");
-
-    if (!f) {
-        const char* resp =
-            "HTTP/1.1 404 Not Found\r\n"
-            "Content-Length:0\r\n\r\n";
-
-        i32 out = 0;
-        qnet_socket_send(sock, resp, (i32)strlen(resp), &out, NULL);
-        return;
-    }
-
-    _fseeki64(f, 0, SEEK_END);
-
-    __int64 size = _ftelli64(f);
-
-    _fseeki64(f, 0, SEEK_SET);
-
-    __int64 start = 0;
-    __int64 end = size - 1;
-
-    b8 partial = qnet_http_parse_range(request, size, &start, &end);
-
-    __int64 content_length = end - start + 1;
-
-    char header[512];
-
-    int len;
-
-    if (partial)
-    {
-        len = snprintf(
-            header,
-            sizeof(header),
-            "HTTP/1.1 206 Partial Content\r\n"
-            "Content-Length: %lld\r\n"
-            "Content-Range: bytes %lld-%lld/%lld\r\n"
-            "Accept-Ranges: bytes\r\n"
-            "Content-Type: %s\r\n"
-            "Access-Control-Allow-Origin: *\r\n"
-            "Connection: close\r\n"
-            "\r\n",
-            content_length,
-            start,
-            end,
-            size,
-            qnet_http_mime(path)
-        );
-    }
-    else
-    {
-        len = snprintf(
-            header,
-            sizeof(header),
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Length: %lld\r\n"
-            "Accept-Ranges: bytes\r\n"
-            "Content-Type: %s\r\n"
-            "Access-Control-Allow-Origin: *\r\n"
-            "Connection: close\r\n"
-            "\r\n",
-            size,
-            qnet_http_mime(path)
-        );
-    }
-
-    i32 out = 0;
-    qnet_socket_send(sock, header, len, &out, NULL);
-
-    printf("Responding with:\n%s", header);
-
-    size_t r = 0;
-
-    _fseeki64(f, start, SEEK_SET);
-
-    __int64 remaining = content_length;
-
-    while (remaining > 0)
-    {
-        size_t chunk = remaining > MEDIA_FILESEND_BUFFER_SIZE ? MEDIA_FILESEND_BUFFER_SIZE : (size_t)remaining;
-
-        size_t r = fread(media_filesend_buffer, 1, chunk, f);
-
-        if (r == 0)
-            break;
-
-        printf("sending %lld bytes\n", content_length);
-        printf("remaining=%lld\n", remaining);
-
-        if (!qnet_http_send_all(sock, media_filesend_buffer, r))
-        {
-            fclose(f);
-            return;
-        }
-
-        remaining -= (__int64)r;
-    }
-
-    printf("finished sending\n");
-
-    fclose(f);
-}
-
-static void qnet_http_handle_connection(qnet_http_server* server, qnet_socket client) {
-    char buf[4096];
-    int received = 0;
-
-    while (received == 0) {
-        qnet_socket_poll_events revents = 0;
-
-        qnet_socket_poll(&client, 1, qnet_socket_poll_timeout_wait_1ms, qnet_socket_poll_events_read, &revents);
-
-        if (revents & qnet_socket_poll_events_read)
-        {
-            if (!qnet_socket_recv(client, buf, sizeof(buf) - 1, &received, NULL))
-                return;
-        }
-    }
-
-    buf[received] = 0;
-
-    printf("[http] request:\n%s\n", buf);
-
-    char method[8];
-    char path[1024];
-    char plain_path[1024];
-    char* query = NULL;
-
-    sscanf(buf, "%7s %1023s", method, path);
-
-    strcpy(plain_path, path);
-
-    char* q = strchr(plain_path, '?');
-    if (q) {
-        *q = '\0'; // terminate path
-        query = q + 1; // start of query parameters
-    }
-
-    for (int i = 0; i < server->route_count; i++) {
-        if (strcmp(plain_path, server->routes[i].path) == 0) {
-            char body[4096] = { 0 };
-            if (strcmp(method, "POST") == 0) {
-                // TODO: read body from socket
-            }
-            server->routes[i].callback(client, method, query, body);
-            return;
-        }
-    }
-
-    // fallback to static file
-    char file_path[1024];
-    if (!strcmp(path, "/")) {
-        sprintf(file_path, "%s/index.html", server->root);
-    }
-    else {
-        sprintf(file_path, "%s%s", server->root, path);
-    }
-
-    qnet_http_send_file(client, file_path, buf);
-}
-
-b8 media_http_server_init(qnet_http_server* server, const char* ip, u16 port, const char* public_dir) {
-
-    memset(server, 0, sizeof(*server));
-
-    server->endpoint = qnet_ip_endpoint_create(ip, port);
-
-    strncpy(server->root, public_dir, sizeof(server->root) - 1);
-
-    server->listen_socket = qnet_socket_create(qnet_ip_ver_ipv4, qnet_socket_io_type_send_recv, qnet_socket_type_tcp);
-
-    qnet_socket_set_option(server->listen_socket, qnet_socket_option_nonblocking, 1);
-
-    if (!qnet_socket_bind(server->listen_socket, &server->endpoint)) { return false; }
-    if (!qnet_socket_listen(server->listen_socket, NULL, 32)) { return false; }
-
-    return true;
-}
-
-void media_http_server_poll(qnet_http_server* server) {
-    qnet_socket_poll_events revents = 0;
-
-    qnet_socket_poll(&server->listen_socket, 1, qnet_socket_poll_timeout_wait_1ms, qnet_socket_poll_events_read, &revents);
-
-    if (!(revents & qnet_socket_poll_events_read)) { return; }
-
-    qnet_socket client;
-    qnet_ip_endpoint client_ep;
-
-    if (!qnet_socket_accept(server->listen_socket, &client, &client_ep)) { return; }
-
-    // IMPORTANT FOR STREAMING
-    qnet_socket_set_option(client, qnet_socket_option_blocking, 1);
-
-    printf("[http] connection from %s:%d\n", client_ep.ip_str, client_ep.port);
-
-    qnet_http_handle_connection(server, client);
-
-    qnet_socket_close(client);
-}
-
-void media_http_server_shutdown(qnet_http_server* server) {
-    qnet_socket_close(server->listen_socket);
-}
-
-b8 media_http_register_route(qnet_http_server* server, const char* path, qnet_http_route_callback callback) {
-    if (server->route_count >= QNET_MAX_ROUTES) return false;
-    server->routes[server->route_count].path = path;
-    server->routes[server->route_count].callback = callback;
-    server->route_count++;
-    return true;
-}
-
-b8 media_http_get_param(const char* query, const char* key, char* out, int max) {
-    if (!query) return false;
-
-    const char* p = query;
-
-    while (*p) {
-
-        const char* eq = strchr(p, '=');
-        if (!eq) break;
-
-        u64 key_len = eq - p;
-
-        if (strncmp(p, key, key_len) == 0 && strlen(key) == key_len) {
-
-            const char* val = eq + 1;
-            const char* end = strchr(val, '&');
-
-            u64 len = end ? (end - val) : strlen(val);
-            if (len >= max) len = max - 1;
-
-            memcpy(out, val, len);
-            out[len] = 0;
-
-            return true;
-        }
-
-        p = strchr(p, '&');
-        if (!p) break;
-        p++;
-    }
-
-    return false;
-}
-
-int main()
-{
+int main() {
     qnet_initialize();
 
     qnet_http_server server;
 
-    media_http_server_init(&server, "0.0.0.0", 45000, "web_interface");
-    //qnet_http_register_route(&server, "/media/tv", get_tv_route);
+    if (!qnet_http_server_init(&server, "0.0.0.0", 45000, "web_interface")) {
+        printf("Failed to startup qnet server!\n");
+        return EXIT_FAILURE;
+    }
+    qnet_socket_set_option(server.listen_socket, qnet_socket_option_blocking, 1); // IMPORTANT FOR STREAMING
+    qnet_http_register_route(&server, "/api/ping", cineplex_api_ping_route);
+    qnet_http_register_route(&server, "/api/remux", cineplex_api_remux_route);
+    qnet_http_register_route(&server, "/api/remux_status", cineplex_api_remux_status_route);
+    qnet_http_register_route(&server, "/api/db/get_items", cineplex_api_db_get_items_route);
+    qnet_http_register_route(&server, "/api/db/get_poster", cineplex_api_db_get_poster_route);
+    qnet_http_register_route(&server, "/api/stream_item", cineplex_api_stream_item_route);
+    qnet_http_register_route(&server, "/api/tmdb_status", cineplex_api_tmdb_status);
+    qnet_http_register_route(&server, "/api/tmdb_query_poster", cineplex_api_tmdb_query_poster);
 
-    media_filesend_buffer = malloc(MEDIA_FILESEND_BUFFER_SIZE);
+    cineplex_db_init("D:/Media/TV/tv"); // todo folders in folder
+
+    // client for fetching TMDB requests
+    if (!qnet_https_client_init(&https_client, "api.themoviedb.org", 443, true)) {
+        printf("Failed to startup qnet client\n");
+        return EXIT_FAILURE;
+    }
+
+    qnet_https_client_set_header(&https_client, "accept", "application/json");
 
     while (1)
     {
-        media_http_server_poll(&server);
+        cineplex_remux_poll();
+        qnet_http_server_poll(&server);
     }
 
-    free(media_filesend_buffer);
-
-    media_http_server_shutdown(&server);
-
+    cineplex_db_destroy();
+    qnet_https_client_close(&https_client);
+    qnet_http_server_shutdown(&server);
     qnet_shutdown();
 }

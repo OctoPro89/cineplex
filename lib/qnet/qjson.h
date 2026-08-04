@@ -102,7 +102,7 @@ QNETAPI qjson_result qjson_deserialize(
 { \
     #json_name, \
     QJSON_TYPE_ARRAY, \
-    0, \
+    flags, \
     offsetof(parent_struct, json_name), \
     0, \
     struct_subfields, \

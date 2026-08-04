@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Cineplex</title>
+		<link rel="stylesheet" href="css/style.css" />
+	</head>
+	<body>
+		<header>
+			<div class="logo">Cine<span>plex</span></div>
+
+			<nav>
+				<a href="#">Home</a>
+				<a href="#">Movies</a>
+				<a href="#">TV</a>
+				<a href="#">My List</a>
+			</nav>
+
+			<div class="right">
+				<input type="text" placeholder="Search..." />
+			</div>
+		</header>
+
+		<section></section>
+
+		<section class="hero">
+			<div class="overlay">
+				<h3 id="server-status">Server ping:</h3>
+			</div>
+		</section>
+
+		<main>
+			<section>
+				<h2>Library</h2>
+
+				<div id="library-grid" class="library-grid">
+					<!-- JS inserts cards -->
+				</div>
+			</section>
+		</main>
+	</body>
+
+	<!-- Modal -->
+	<div id="media-modal" class="media-modal">
+		<div class="modal-content">
+            <button id="modal-close">✕</button>
+            <div class="modal-sidebar">
+                <img id="modal-poster">
+                <div class="modal-poster-meta">
+                    <h2 id="modal-title"></h2>
+                    <div id="modal-meta"></div>
+                    <div id="modal-airing"></div>
+                </div>
+            </div>
+            <div class="modal-info">
+                <div id="modal-files"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="player-overlay" class="player-overlay">
+        <video id="player" controls playsinline></video>
+        <button id="player-close">Close</button>
+    </div>
+
+	<script src="js/tmdb.js"></script>
+	<script src="js/cineplex.js"></script>
+	<script src="js/main_page.js"></script>
+</html>
