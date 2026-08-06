@@ -3,6 +3,7 @@
 //
 
 #include "cineplex_db.h"
+#include "cineplex_remux.h"
 
 #include <qnet/http_server.h>
 #include <qnet/qjson.h>
@@ -55,8 +56,9 @@ static const qjson_field db_item_meta_fields[3] = {
     }
 };
 
-static const qjson_field db_meta_fields[3] = {
+static const qjson_field db_meta_fields[4] = {
     QJSON_FIELD_NULLABLE_STRING(begin_air_date, db_meta, 128),
+    QJSON_FIELD_NULLABLE_STRING(description, db_meta, 1024),
     {
         "num_seasons",
         QJSON_TYPE_I32,
@@ -153,7 +155,7 @@ static b8 scan_library_root(const char* root) {
 
 static u64 g_next_media_id = 0;
 
-static void add_media_file(cineplex_library_item* item, const char* path) {
+static void add_media_file(cineplex_library_item* item, const char* path, b8 remux_available) {
     item->files = realloc(item->files, sizeof(cineplex_db_item) * (item->file_count + 1));
 
     cineplex_db_item* file = &item->files[item->file_count++];
@@ -161,6 +163,16 @@ static void add_media_file(cineplex_library_item* item, const char* path) {
 
     file->id = g_next_media_id++;
     file->path = _strdup(path);
+    file->remux_available = remux_available;
+}
+
+static b8 make_existing_remux_path(const char* original, char* out, size_t out_size)
+{
+    cineplex_remux_make_remux_path(original, out, out_size);
+
+    DWORD attr = GetFileAttributesA(out);
+
+    return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
 }
 
 static void scan_directory_recursive(cineplex_library_item* item, const char* folder) {
@@ -183,6 +195,9 @@ static void scan_directory_recursive(cineplex_library_item* item, const char* fo
         snprintf(fullPath, sizeof(fullPath), "%s\\%s", folder, fd.cFileName);
 
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            // skip remux dir
+            if (_stricmp(fd.cFileName, "remux") == 0)
+                continue;
             // recurse into subdirectory
             scan_directory_recursive(item, fullPath);
         }
@@ -192,7 +207,9 @@ static void scan_directory_recursive(cineplex_library_item* item, const char* fo
             if (!ext) { continue; }
 
             if (_stricmp(ext, ".mkv") == 0 || _stricmp(ext, ".mp4") == 0) {
-                add_media_file(item, fullPath);
+                char remux[MAX_PATH];
+                if (make_existing_remux_path(fullPath, remux, sizeof(remux))) { add_media_file(item, remux, true); }
+                else { add_media_file(item, fullPath, false); }
             }
 
             if (_stricmp(fd.cFileName, "db_meta.json") == 0) {
@@ -262,6 +279,7 @@ static void json_escape(char* input)
 
 void cineplex_db_init(const char* folder_path) {
 	memset(&g_db, 0, sizeof(g_db));
+    g_db.current_folder_path = folder_path;
     if (!scan_library_root(folder_path)) {
         printf("[CINEPLEX DB]: Invalid folder path!\n");
         exit(1);
@@ -297,6 +315,7 @@ void cineplex_db_destroy() {
 
     g_db.library = NULL;
     g_db.library_count = 0;
+    g_next_media_id = 0;
 }
 
 // TODO: real solution
@@ -318,11 +337,12 @@ void cineplex_db_send_items(qnet_socket socket) {
         advance_ptr += snprintf(
             &buf[advance_ptr],
             SEND_SIZE - advance_ptr,
-            "{\"id\":%llu,\"title\":\"%s\",\"meta\":{\"begin_air_date\":\"%s\",\"num_seasons\":%d},\"files\":[",
+            "{\"id\":%llu,\"title\":\"%s\",\"meta\":{\"begin_air_date\":\"%s\",\"num_seasons\":%d,\"description\":\"%s\"},\"files\":[",
             item->id,
             item->title,
             item->meta.begin_air_date_present ? item->meta.begin_air_date : "Unknown",
-            item->meta.num_seasons
+            item->meta.num_seasons,
+            item->meta.description_present ? item->meta.description : ""
         );
 
         for (u64 j = 0; j < item->file_count; ++j)
@@ -333,12 +353,13 @@ void cineplex_db_send_items(qnet_socket socket) {
             advance_ptr += snprintf(
                 &buf[advance_ptr],
                 SEND_SIZE - advance_ptr,
-                "{\"id\":%llu,\"path\":\"%s\",\"title\":\"%s\",\"season\":%u,\"episode\":%u}%s",
+                "{\"id\":%llu,\"path\":\"%s\",\"title\":\"%s\",\"season\":%u,\"episode\":%u,\"remux_available\":\"%s\"}%s",
                 file->id,
                 file->path,
                 item->meta.items[j].title_present ? item->meta.items[j].title : file->path,
                 item->meta.items[j].season,
                 item->meta.items[j].episode,
+                file->remux_available ? "true" : "false",
                 (j == item->file_count - 1) ? "" : ","
             );
         }
@@ -374,4 +395,9 @@ const char* cineplex_db_get_media_path(u64 media_id) {
     }
 
     return NULL;
+}
+
+void cineplex_db_rescan() {
+    cineplex_db_destroy();
+    cineplex_db_init(g_db.current_folder_path);
 }

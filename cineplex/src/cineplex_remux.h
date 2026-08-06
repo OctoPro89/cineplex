@@ -21,8 +21,16 @@ typedef struct cineplex_remux_job {
     float progress;
 
     PROCESS_INFORMATION process_info;
+
+    HANDLE progress_read;
+    HANDLE progress_write;
+
+    double duration_seconds;
+    char progress_buffer[4096];
+    size_t progress_buffer_used;
 } cineplex_remux_job;
 
 b8 cineplex_remux_start(const char* inf, const char* outf);
 void cineplex_remux_poll();
 void cineplex_remux_send_status(qnet_socket socket);
+void cineplex_remux_make_remux_path(const char* input, char* output, size_t output_size);

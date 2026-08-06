@@ -14,6 +14,8 @@ typedef struct {
 typedef struct {
 	char begin_air_date[128];
 	b8 begin_air_date_present;
+	char description[1024];
+	b8 description_present;
 	int num_seasons;
 	db_item_meta* items;
 	u32 items_count;
@@ -22,6 +24,7 @@ typedef struct {
 typedef struct {
 	u64 id;
 	char* path;
+	b8 remux_available;
 } cineplex_db_item;
 
 typedef struct
@@ -39,6 +42,7 @@ typedef struct
 typedef struct {
 	cineplex_library_item* library;
 	u64 library_count;
+	const char* current_folder_path;
 } cineplex_db;
 
 void cineplex_db_init(const char* folder_path);
@@ -46,3 +50,4 @@ void cineplex_db_destroy();
 void cineplex_db_send_items(qnet_socket socket);
 void cineplex_db_send_poster(qnet_socket socket, const char* req, u64 id);
 const char* cineplex_db_get_media_path(u64 media_id);
+void cineplex_db_rescan();

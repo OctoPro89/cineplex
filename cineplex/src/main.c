@@ -21,6 +21,7 @@ int main() {
     qnet_http_server server;
 
     if (!qnet_http_server_init(&server, "0.0.0.0", 45000, "web_interface")) {
+        int err = WSAGetLastError();
         printf("Failed to startup qnet server!\n");
         return EXIT_FAILURE;
     }

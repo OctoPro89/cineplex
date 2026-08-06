@@ -61,7 +61,10 @@ void cineplex_api_remux_route(qnet_socket client, const char* method, const char
 	if (!get_http_url_id(client, query, &id)) { return; }
 	const char* item_path;
 	if (!get_item_path(client, id, &item_path)) { return; }
-	cineplex_remux_start(item_path, "D:/Programming/C/cineplex/cineplex/web_interface/out.mp4");
+
+	char out_path[1024];
+	cineplex_remux_make_remux_path(item_path, out_path, 1024);
+	cineplex_remux_start(item_path, out_path);
 	http_write_ok_json(client, "{\"success\":true}");
 }
 
@@ -81,12 +84,6 @@ void cineplex_api_db_get_poster_route(qnet_socket client, const char* method, co
 
 // TODO: patch up qnet_http_send_file
 void cineplex_api_stream_item_route(qnet_socket client, const char* method, const char* query, const char* body, const char* client_buffer) {
-	// remuxed file
-	char id_buffer[6];
-	if (qnet_http_get_param(query, "mediaID", id_buffer, 6) && _stricmp(id_buffer, "remux") == 0) {
-		qnet_http_send_file(client, "D:/Programming/C/cineplex/cineplex/web_interface/out.mp4", client_buffer);
-	}
-
 	u64 id = 0;
 	if (!get_http_url_id(client, query, &id)) { return; }
 	const char* item_path;
