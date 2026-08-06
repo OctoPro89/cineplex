@@ -78,8 +78,8 @@ async function getPoster(name) {
     // const type = isTVShow(name) ? "tv" : "movie";
     const query = clean;
 
-    if (posterCache[query])
-        return posterCache[query];
+    //if (posterCache[query])
+        //return posterCache[query];
 
     let poster = "Checkerboard.png";
 

@@ -336,9 +336,9 @@ void qnet_tls_close(qnet_tls_socket* tls) {
     }
 
     FreeCredentialsHandle(&tls->cred);
-    free(tls->enc_hold);
-    free(tls->enc_buffer);
-    free(tls->dec_buffer);
+    if (tls->enc_hold) free(tls->enc_hold);
+    if (tls->enc_buffer) free(tls->enc_buffer);
+    if (tls->dec_buffer) free(tls->dec_buffer);
 }
 
 #endif

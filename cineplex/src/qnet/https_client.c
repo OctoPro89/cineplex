@@ -364,6 +364,8 @@ QNETAPI b8 qnet_https_client_get(qnet_https_client* c, const char* path, qnet_ht
         break;
     }
 
+    resp->body.data[resp->body.length] = '\0';
+
     return 1;
 }
 
@@ -416,7 +418,7 @@ QNETAPI void qnet_http_response_init(qnet_http_response* resp) {
     resp->status_text[0] = '\0';
     resp->header_count = 0;
     resp->headers_capacity = 16;
-    resp->headers = malloc(sizeof(qnet_http_header) * resp->headers_capacity);
+    resp->headers = malloc(sizeof(qnet_http_header) * resp->headers_capacity + 1);
 
     for (int i = 0; i < resp->headers_capacity; ++i) {
         resp->headers[i].key = NULL;

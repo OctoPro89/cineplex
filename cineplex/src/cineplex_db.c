@@ -1,3 +1,7 @@
+//
+// TODO: META STATUS CODE, check allocs, check send buffer size in http_helpers.c
+//
+
 #include "cineplex_db.h"
 
 #include <qnet/http_server.h>
@@ -7,6 +11,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+
+#include <assert.h>
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -68,6 +74,8 @@ static const qjson_field db_meta_fields[3] = {
 };
 
 static int metadata_fill(const char* json_filepath, db_meta* out) {
+    memset(out, 0, sizeof(*out));
+
     FILE* f = fopen(json_filepath, "rb");
     if (!f) {
         return 1;
@@ -111,7 +119,7 @@ static int metadata_fill(const char* json_filepath, db_meta* out) {
 }
 
 static void metadata_destroy(db_meta* meta) {
-    if (!meta && meta->items) { free(meta->items); }
+    if (meta && meta->items) { free(meta->items); }
 }
 
 static void add_library_item(const char* folder);
@@ -181,7 +189,7 @@ static void scan_directory_recursive(cineplex_library_item* item, const char* fo
 
             if (!ext) { continue; }
 
-            if (_stricmp(ext, ".mkv") == 0) {
+            if (_stricmp(ext, ".mkv") == 0 || _stricmp(ext, ".mp4") == 0) {
                 add_media_file(item, fullPath);
             }
 
@@ -191,7 +199,6 @@ static void scan_directory_recursive(cineplex_library_item* item, const char* fo
                 snprintf(buf, MAX_PATH, "%s/db_meta.json", folder);
                 item->meta_status_code = metadata_fill(buf, &meta);
                 item->meta = meta;
-                metadata_destroy(&meta);
             }
 
             // later:
@@ -278,6 +285,10 @@ void cineplex_db_destroy() {
         }
 
         free(item->files);
+
+        if (item->meta_status_code == 0 && item->meta.items && item->meta.items_count) {
+            metadata_destroy(&item->meta);
+        }
     }
 
     free(g_db.library);
@@ -286,21 +297,25 @@ void cineplex_db_destroy() {
     g_db.library_count = 0;
 }
 
+// TODO: real solution
+#define SEND_SIZE (1024 * 1024)
 void cineplex_db_send_items(qnet_socket socket) {
-    char* buf = malloc(25600);
+    char* buf = malloc(SEND_SIZE);
 
     if (!buf) { return; }
 
-    memset(buf, 0, 25600);
+    memset(buf, 0, SEND_SIZE);
     int advance_ptr = 0;
-    advance_ptr += snprintf(buf, 25600, "{\"success\":true,\"items\":[");
+    advance_ptr += snprintf(buf, SEND_SIZE, "{\"success\":true,\"items\":[");
 
     for (u64 i = 0; i < g_db.library_count; ++i) {
         cineplex_library_item* item = &g_db.library[i];
 
+        assert(item->meta.items_count == item->file_count && "JSON is invalid!");
+
         advance_ptr += snprintf(
             &buf[advance_ptr],
-            25600 - advance_ptr,
+            SEND_SIZE - advance_ptr,
             "{\"id\":%llu,\"title\":\"%s\",\"meta\":{\"begin_air_date\":\"%s\",\"num_seasons\":%d},\"files\":[",
             item->id,
             item->title,
@@ -311,25 +326,25 @@ void cineplex_db_send_items(qnet_socket socket) {
         for (u64 j = 0; j < item->file_count; ++j)
         {
             cineplex_db_item* file = &item->files[j];
-
             json_escape(file->path);
 
             advance_ptr += snprintf(
                 &buf[advance_ptr],
-                25600 - advance_ptr,
-                "{\"id\":%llu,\"path\":\"%s\",\"season\":%u,\"episode\":%u}%s",
+                SEND_SIZE - advance_ptr,
+                "{\"id\":%llu,\"path\":\"%s\",\"title\":\"%s\",\"season\":%u,\"episode\":%u}%s",
                 file->id,
                 file->path,
+                item->meta.items[j].title_present ? item->meta.items[j].title : file->path,
                 item->meta.items[j].season,
                 item->meta.items[j].episode,
                 (j == item->file_count - 1) ? "" : ","
             );
         }
 
-        advance_ptr += snprintf(&buf[advance_ptr], 25600 - advance_ptr, "]}%s", (i == g_db.library_count - 1) ? "" : ",");
+        advance_ptr += snprintf(&buf[advance_ptr], SEND_SIZE - advance_ptr, "]}%s", (i == g_db.library_count - 1) ? "" : ",");
     }
 
-    advance_ptr += snprintf(&buf[advance_ptr], 25600 - advance_ptr, "]}");
+    advance_ptr += snprintf(&buf[advance_ptr], SEND_SIZE - advance_ptr, "]}");
 
     http_write_ok_json(socket, buf);
     free(buf);

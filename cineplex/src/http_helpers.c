@@ -1,14 +1,16 @@
 #include "http_helpers.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <qnet/http_server.h>
 
 void http_write_ok_json(qnet_socket sock, const char* json) {
-    char response[4096];
+    size_t string_size = strlen(json);
+    char* response = malloc(string_size + 256 /* response */);
 
     int len = snprintf(
         response,
-        sizeof(response),
+        string_size + 256,
         "HTTP/1.1 200 OK\r\n"
         "Content-Type: application/json\r\n"
         "Content-Length: %zu\r\n"
@@ -16,11 +18,12 @@ void http_write_ok_json(qnet_socket sock, const char* json) {
         "Connection: close\r\n"
         "\r\n"
         "%s",
-        strlen(json),
+        string_size,
         json
     );
 
     qnet_http_send_all(sock, response, (size_t)len);
+    free(response);
 }
 
 void http_write_not_found(qnet_socket sock) {

@@ -10,7 +10,7 @@
 #include "cineplex_remux.h"
 #include "cineplex_db.h"
 
-qnet_https_client https_client;
+//qnet_https_client https_client;
 
 int main() {
     qnet_initialize();
@@ -34,12 +34,10 @@ int main() {
     cineplex_db_init("D:/Media/TV/tv"); // todo folders in folder
 
     // client for fetching TMDB requests
-    if (!qnet_https_client_init(&https_client, "api.themoviedb.org", 443, true)) {
-        printf("Failed to startup qnet client, TMDB will not be available\n");
-        //return EXIT_FAILURE;
-    }
-
-    qnet_https_client_set_header(&https_client, "accept", "application/json");
+    //if (!qnet_https_client_init(&https_client, "api.themoviedb.org", 443, true)) {
+    //    printf("Failed to startup qnet client, TMDB will not be available\n");
+    //    //return EXIT_FAILURE;
+    //}
 
     while (1)
     {
@@ -48,7 +46,6 @@ int main() {
     }
 
     cineplex_db_destroy();
-    qnet_https_client_close(&https_client);
     qnet_http_server_shutdown(&server);
     qnet_shutdown();
 }
