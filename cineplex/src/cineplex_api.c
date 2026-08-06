@@ -144,8 +144,6 @@ char* encode_uri_component(const char* str) {
 static const char* tmdb_api_key = "79cbac3db9c905007710f79faf47502e";
 
 void cineplex_api_tmdb_status(qnet_socket client, const char* method, const char* query, const char* body, const char* client_buffer) {
-	qnet_http_response resp = { 0 };
-	qnet_http_response_init(&resp);
 	char buf1[150];
 	snprintf(buf1, 150, "/3/search/multi?api_key=%s&query=", tmdb_api_key);
 
@@ -155,6 +153,7 @@ void cineplex_api_tmdb_status(qnet_socket client, const char* method, const char
 		printf("Failed to startup qnet client, TMDB will not be available\n");
 		return;
 	}
+	qnet_http_response resp = { 0 };
 	if (!qnet_https_client_get(&https_client, buf1, &resp, true)) {
 		qnet_https_client_close(&https_client);
 		http_write_internal_error(client);
@@ -182,8 +181,6 @@ void cineplex_api_tmdb_query_poster(qnet_socket client, const char* method, cons
 		return;
 	}
 
-	qnet_http_response resp = { 0 };
-	qnet_http_response_init(&resp);
 	char buf1[150];
 	snprintf(buf1, 150, "/3/search/multi?api_key=%s&query=%s", tmdb_api_key, query_buffer);
 	qnet_https_client https_client;
@@ -191,6 +188,7 @@ void cineplex_api_tmdb_query_poster(qnet_socket client, const char* method, cons
 		printf("Failed to startup qnet client, TMDB will not be available\n");
 		return;
 	}
+	qnet_http_response resp = { 0 };
 	if (!qnet_https_client_get(&https_client, buf1, &resp, true)) {
 		qnet_https_client_close(&https_client);
 		http_write_internal_error(client);

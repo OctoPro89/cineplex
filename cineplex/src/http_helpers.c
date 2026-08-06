@@ -4,6 +4,10 @@
 #include <string.h>
 #include <qnet/http_server.h>
 
+
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 void http_write_ok_json(qnet_socket sock, const char* json) {
     size_t string_size = strlen(json);
     char* response = malloc(string_size + 256 /* response */);

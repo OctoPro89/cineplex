@@ -10,6 +10,9 @@
 #include "cineplex_remux.h"
 #include "cineplex_db.h"
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 //qnet_https_client https_client;
 
 int main() {
@@ -48,4 +51,6 @@ int main() {
     cineplex_db_destroy();
     qnet_http_server_shutdown(&server);
     qnet_shutdown();
+
+    _CrtDumpMemoryLeaks();
 }

@@ -2,6 +2,9 @@
 #include <qnet/endpoint.h>
 #include <stdio.h>
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 #pragma region http_buf
 
 static void http_buf_init(qnet_http_buffer* b) {

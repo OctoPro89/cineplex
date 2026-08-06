@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
 #include <assert.h>
 
 #define WIN32_LEAN_AND_MEAN

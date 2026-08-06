@@ -6,6 +6,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 typedef struct
 {
     qnet_http_server* server;

@@ -43,6 +43,8 @@ QNETAPI b8 qnet_https_client_reconnect(qnet_https_client* c);
 
 QNETAPI void qnet_https_client_set_header(qnet_https_client* c, const char* key, const char* value);
 QNETAPI void qnet_https_client_set_auth_header(qnet_https_client* c, const char* scheme, const char* parameter);
+
+// NOTE: allocs resp for you BUT YOU MUST FREE IT YOURSELF
 QNETAPI b8 qnet_https_client_get(qnet_https_client* c, const char* path, qnet_http_response* resp, b8 auto_reconnect_on_close);
 
 QNETAPI void qnet_http_response_init(qnet_http_response* resp);

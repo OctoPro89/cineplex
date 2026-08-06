@@ -4,6 +4,9 @@
 #include <qnet/http_server.h>
 #include "http_helpers.h"
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 static cineplex_remux_job g_remux;
 
 b8 cineplex_remux_start(const char* inf, const char* outf) {

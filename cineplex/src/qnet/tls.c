@@ -2,6 +2,10 @@
     #include <qnet/tls.h>
 #include <stdio.h>
 
+
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
     #pragma comment(lib, "Secur32.lib")
 
 #define TLS_HANDSHAKE_RECV_BUF_SIZE (16 * 1024)
