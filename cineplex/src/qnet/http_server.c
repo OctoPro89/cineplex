@@ -269,7 +269,7 @@ void qnet_http_send_file(qnet_socket sock, const char* path, const char* request
     i32 out = 0;
     qnet_socket_send(sock, header, len, &out, NULL);
 
-    printf("Responding with:\n%s", header);
+    //printf("Responding with:\n%s", header);
 
     size_t r = 0;
 
@@ -286,8 +286,8 @@ void qnet_http_send_file(qnet_socket sock, const char* path, const char* request
         if (r == 0)
             break;
 
-        printf("sending %lld bytes\n", content_length);
-        printf("remaining=%lld\n", remaining);
+        //printf("sending %lld bytes\n", content_length);
+        //printf("remaining=%lld\n", remaining);
 
         if (!qnet_http_send_all(sock, filesend_buffer, r))
         {
@@ -298,7 +298,7 @@ void qnet_http_send_file(qnet_socket sock, const char* path, const char* request
         remaining -= (__int64)r;
     }
 
-    printf("finished sending\n");
+    //printf("finished sending\n");
 
     fclose(f);
 }
@@ -327,7 +327,7 @@ static void qnet_http_handle_connection(qnet_http_server* server, qnet_socket cl
 
     buf[received] = 0;
 
-    printf("[http] request:\n%s\n", buf);
+    //printf("[http] request:\n%s\n", buf);
 
     char method[8];
     char path[1024];

@@ -284,6 +284,8 @@ void cineplex_db_init(const char* folder_path) {
         printf("[CINEPLEX DB]: Invalid folder path!\n");
         exit(1);
     }
+    cineplex_library_item* item = &g_db.library[5];
+    int i = 0;
 }
 
 void cineplex_db_destroy() {

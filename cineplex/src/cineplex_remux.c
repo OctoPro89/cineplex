@@ -1,3 +1,7 @@
+//
+// TODO: burn bitmap subs, handle weird subs
+//
+
 #include "cineplex_remux.h"
 #include "cineplex_db.h"
 
